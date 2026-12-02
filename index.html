@@ -1,0 +1,1969 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <script>
+  /* Penampil error di layar (membantu diagnosis bila halaman kosong) */
+  (function () {
+    function show(msg) {
+      var d = document.getElementById('boot-error');
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'boot-error';
+        d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font:12px/1.4 monospace;padding:10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto';
+        (document.body || document.documentElement).appendChild(d);
+      }
+      d.textContent += msg + '\n';
+    }
+    window.addEventListener('error', function (e) { if (!e.lineno && e.message === 'Script error.') return; show('[Error] ' + e.message + ' (baris ' + e.lineno + ':' + e.colno + ')'); });
+    window.addEventListener('unhandledrejection', function (e) { show('[Promise] ' + ((e.reason && e.reason.message) || e.reason)); });
+  })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Asesmen SMP Negeri 36 Samarinda</title>
+  <script src="config.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; box-sizing: border-box; }
+    .glass { background: rgba(255,255,255,0.88); backdrop-filter: blur(12px); }
+    .card-hover { transition: all 0.25s ease; }
+    .card-hover:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(0,0,0,0.08); }
+    .fade-in { animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+    .spinner { width:40px; height:40px; border:4px solid #bfdbfe; border-top-color:#2563eb; border-radius:50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Watermark logo sekolah */
+    #watermark { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; user-select: none; }
+    #watermark img { width: min(72vw, 540px); height: auto; opacity: 0.08; filter: grayscale(35%); }
+    @media print { #watermark img { opacity: 0.06; } }
+    /* ===== Responsif, animasi tombol & efek admin ===== */
+    html { -webkit-text-size-adjust: 100%; }
+    .tabs-scroll { scrollbar-width: thin; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+    .tabs-scroll > * { scroll-snap-align: start; }
+
+    /* Bilah progres di atas layar saat menyimpan */
+    #topbar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 90; opacity: 0; transition: opacity .25s; pointer-events: none; overflow: hidden; }
+    #topbar::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 45%; background: linear-gradient(90deg, #60a5fa, #2563eb, #8b5cf6); border-radius: 3px; transform: translateX(-100%); }
+    #topbar.on { opacity: 1; }
+    #topbar.on::before { animation: topbarRun 1s ease-in-out infinite; }
+    @keyframes topbarRun { 0% { transform: translateX(-100%); } 100% { transform: translateX(230%); } }
+
+    /* Tombol: tekan, melayang, kilau, riak */
+    .admin-ui button, #custom-confirm-modal button, #custom-alert-modal button, #admin-modal button, #admin-btn {
+      position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      transition: transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease, background-color .2s ease, color .2s ease, opacity .2s ease;
+    }
+    @media (hover: hover) {
+      .admin-ui button:hover:not(:disabled), #custom-confirm-modal button:hover:not(:disabled), #custom-alert-modal button:hover:not(:disabled), #admin-modal button:hover:not(:disabled), #admin-btn:hover {
+        transform: translateY(-2px); box-shadow: 0 8px 18px rgba(37,99,235,.20);
+      }
+    }
+    .admin-ui button:active:not(:disabled), #custom-confirm-modal button:active:not(:disabled), #custom-alert-modal button:active:not(:disabled), #admin-modal button:active:not(:disabled), #admin-btn:active {
+      transform: scale(.93); box-shadow: none; transition-duration: .08s;
+    }
+    .admin-ui button:disabled, #admin-modal button:disabled { opacity: .65; cursor: not-allowed; }
+    .admin-ui button[class*="bg-blue-600"]::before, .admin-ui button[class*="bg-amber-600"]::before {
+      content: ''; position: absolute; top: 0; left: -70%; width: 45%; height: 100%; pointer-events: none;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); transform: skewX(-20deg);
+    }
+    @media (hover: hover) {
+      .admin-ui button[class*="bg-blue-600"]:hover::before, .admin-ui button[class*="bg-amber-600"]:hover::before { animation: shine .75s ease; }
+    }
+    @keyframes shine { to { left: 140%; } }
+    .ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .28; transform: scale(0); animation: rip .62s ease-out forwards; pointer-events: none; }
+    @keyframes rip { to { transform: scale(1); opacity: 0; } }
+
+    /* Status tombol saat menyimpan / berhasil / gagal */
+    .btn-busy { pointer-events: none; opacity: .85; }
+    .btn-busy::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    .btn-ok { animation: okPulse .85s ease; }
+    @keyframes okPulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.65); } 100% { box-shadow: 0 0 0 16px rgba(16,185,129,0); } }
+    .attn { animation: attn 1.7s ease-in-out infinite; }
+    @keyframes attn { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.55); } 50% { box-shadow: 0 0 0 9px rgba(245,158,11,0); } }
+    .shake { animation: shake .46s cubic-bezier(.36,.07,.19,.97); }
+    @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+
+    /* Item baru / dihapus, daftar muncul bertahap */
+    .flash-new { animation: flashNew 1.5s ease; }
+    @keyframes flashNew { 0% { transform: scale(.88); opacity: 0; box-shadow: 0 0 0 0 rgba(16,185,129,.6); } 35% { transform: scale(1.03); opacity: 1; box-shadow: 0 0 0 8px rgba(16,185,129,.25); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+    .item-out { animation: itemOut .19s ease forwards; pointer-events: none; }
+    @keyframes itemOut { to { transform: scale(.85) translateX(12px); opacity: 0; } }
+    .anim-on .stg > * { animation: riseIn .46s cubic-bezier(.2,.8,.2,1) both; }
+    .anim-on .stg > *:nth-child(2) { animation-delay: .05s; }
+    .anim-on .stg > *:nth-child(3) { animation-delay: .10s; }
+    .anim-on .stg > *:nth-child(4) { animation-delay: .15s; }
+    .anim-on .stg > *:nth-child(5) { animation-delay: .20s; }
+    .anim-on .stg > *:nth-child(6) { animation-delay: .25s; }
+    .anim-on .stg > *:nth-child(7) { animation-delay: .30s; }
+    .anim-on .stg > *:nth-child(8) { animation-delay: .35s; }
+    .anim-on .stg > *:nth-child(n+9) { animation-delay: .40s; }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+    .tab-btn { transition: transform .18s cubic-bezier(.34,1.56,.64,1), background-color .25s ease, color .25s ease, box-shadow .2s ease; }
+
+    /* Modal */
+    #admin-modal, #custom-confirm-modal, #custom-alert-modal { animation: bgIn .2s ease; }
+    @keyframes bgIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-pop { animation: modalPop .34s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes modalPop { from { opacity: 0; transform: scale(.86) translateY(14px); } to { opacity: 1; transform: none; } }
+    .pop { animation: popIn .32s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes popIn { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+
+    /* Toast */
+    #toast-box { position: fixed; top: 78px; right: 14px; z-index: 95; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 28px)); pointer-events: none; }
+    .toast { position: relative; overflow: hidden; pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e5e7eb; border-left-width: 4px; border-radius: 14px; padding: 11px 14px; font-size: 12px; font-weight: 600; color: #1f2937; box-shadow: 0 12px 28px rgba(0,0,0,.14); animation: toastIn .42s cubic-bezier(.34,1.56,.64,1); }
+    .toast-success { border-left-color: #10b981; } .toast-info { border-left-color: #3b82f6; } .toast-error { border-left-color: #ef4444; }
+    .toast-ico { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff; }
+    .toast-success .toast-ico { background: #10b981; } .toast-info .toast-ico { background: #3b82f6; } .toast-error .toast-ico { background: #ef4444; }
+    .toast-msg { flex: 1; line-height: 1.35; }
+    .toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: currentColor; opacity: .25; transform-origin: left; animation: toastBar 2.8s linear forwards; }
+    .toast-success .toast-bar { color: #10b981; } .toast-info .toast-bar { color: #3b82f6; } .toast-error .toast-bar { color: #ef4444; }
+    .toast-out { animation: toastOut .26s ease forwards; }
+    .check-draw { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw .45s .18s ease forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(40px) scale(.9); } to { opacity: 1; transform: none; } }
+    @keyframes toastOut { to { opacity: 0; transform: translateX(40px) scale(.95); } }
+    @keyframes toastBar { to { transform: scaleX(0); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @media (max-width: 640px) {
+      #toast-box { top: auto; bottom: 14px; left: 14px; right: 14px; width: auto; }
+      @keyframes toastIn { from { opacity: 0; transform: translateY(30px) scale(.94); } to { opacity: 1; transform: none; } }
+    }
+
+    /* Indikator simpan di header */
+    .save-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+    .chip-saving { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .chip-saved { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .chip-error { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .mini-spin { width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; }
+    #remote-banner { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 95; max-width: 380px; margin-left: auto; background: #fff; border: 1px solid #fcd34d; border-radius: 16px; padding: 12px 14px; font-size: 12px; color: #374151; box-shadow: 0 16px 34px rgba(0,0,0,.18); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-on .stg > *, .flash-new, .item-out, .ripple, .modal-pop, .toast, .pop, .shake, .attn, .btn-ok, #admin-modal, #custom-confirm-modal, #custom-alert-modal, .fade-in { animation: none !important; }
+      .admin-ui button, #admin-btn { transition: none !important; }
+    }
+    .save-chip.hidden { display: none; }
+  </style>
+</head>
+<body class="h-full">
+  <div id="topbar" aria-hidden="true"></div>
+  <div id="toast-box" aria-live="polite"></div>
+  <div id="remote-banner" class="hidden pop">
+    <p class="font-bold text-amber-700 mb-1">Data diubah dari perangkat lain</p>
+    <p class="mb-2 leading-relaxed">Selesaikan pengetikan dan data akan diperbarui otomatis, atau perbarui sekarang.</p>
+    <button onclick="applyRemoteNow()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-lg">Perbarui sekarang</button>
+  </div>
+  <!-- Watermark: logo sekolah -->
+  <div id="watermark" aria-hidden="true">
+    <img src="https://iili.io/BxaPayB.png" alt="" draggable="false" onerror="this.style.display='none'">
+  </div>
+  <div id="app" class="min-h-full w-full overflow-auto bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-100 flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="w-full bg-white/90 backdrop-blur-md shadow-sm border-b border-blue-100 sticky top-0 z-40">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+          <img src="https://iili.io/BxaPayB.png" alt="Logo" class="w-11 h-11 object-contain rounded-lg" loading="lazy" onerror="this.style.background='#3b82f6';this.alt='Logo';">
+          <div>
+            <h1 class="text-xs md:text-sm font-extrabold text-gray-800 tracking-tight">SMP NEGERI 36 SAMARINDA</h1>
+            <p class="text-xs text-blue-600 font-bold">Asesmen Sumatif Akhir Semester</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="save-status" class="save-chip hidden" aria-live="polite"></span>
+          <span class="hidden sm:inline-block bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full font-semibold border border-blue-200" id="el-academic-year">TP 2025/2026</span>
+          <button id="admin-btn" onclick="handleAdminNav()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition">
+            <i data-lucide="shield" style="width:14px;height:14px;"></i> <span id="admin-btn-text">Admin</span>
+          </button>
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 pb-2 flex items-center justify-between text-[11px] text-gray-500 font-medium">
+        <span id="clock-display"></span>
+        <span id="access-status-badge" class="font-semibold"></span>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="relative z-10 max-w-6xl mx-auto px-4 py-6 flex-grow w-full" id="main-content">
+      <div class="flex flex-col items-center justify-center py-20 gap-3">
+        <div class="spinner"></div>
+        <p class="text-xs font-semibold text-blue-700">Memuat data portal...</p>
+      </div>
+    </main>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="fixed inset-0 z-[60] hidden items-center justify-center bg-white/60 backdrop-blur-sm">
+      <div class="flex flex-col items-center gap-3">
+        <div class="spinner"></div>
+        <p class="text-xs font-semibold text-blue-700" id="loading-text">Memproses...</p>
+      </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl modal-pop border border-gray-100">
+        <div class="flex items-center gap-2 mb-3 text-blue-600">
+          <i data-lucide="lock" style="width:20px;height:20px;"></i>
+          <h3 class="font-bold text-gray-800 text-base">Akses Dashboard Admin</h3>
+        </div>
+        <p class="text-xs text-gray-500 mb-4">Masukkan kata sandi administrator untuk mengelola data portal.</p>
+        <input type="password" id="admin-pass" placeholder="Password Admin" class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p id="admin-error" class="text-red-500 text-xs mb-3 font-medium hidden">Password salah! Silakan coba lagi.</p>
+        <div class="flex gap-2">
+          <button id="admin-login-btn" onclick="checkAdmin()" class="flex-1 bg-blue-600 text-white text-sm font-semibold rounded-xl py-2.5 hover:bg-blue-700 transition shadow-sm">Masuk</button>
+          <button onclick="hideAdminModal()" class="flex-1 bg-gray-100 text-gray-600 text-sm font-semibold rounded-xl py-2.5 hover:bg-gray-200 transition">Batal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="custom-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl modal-pop border border-gray-100 text-center">
+        <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3 text-red-600">
+          <i data-lucide="alert-triangle" style="width:24px;height:24px;"></i>
+        </div>
+        <h3 class="font-bold text-gray-800 text-base mb-1" id="confirm-modal-title">Konfirmasi Hapus</h3>
+        <p class="text-xs text-gray-500 mb-5 leading-relaxed" id="confirm-modal-msg">Apakah Anda yakin ingin menghapus data ini?</p>
+        <div class="flex gap-2">
+          <button id="confirm-modal-yes" class="flex-1 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl py-2.5 transition shadow-sm">Ya, Hapus</button>
+          <button onclick="hideConfirmModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold rounded-xl py-2.5 transition">Batal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div id="custom-alert-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl modal-pop border border-gray-100 text-center">
+        <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600" id="alert-modal-icon">
+          <i data-lucide="check-circle" style="width:24px;height:24px;"></i>
+        </div>
+        <h3 class="font-bold text-gray-800 text-base mb-1" id="alert-modal-title">Informasi</h3>
+        <p class="text-xs text-gray-500 mb-5 leading-relaxed" id="alert-modal-msg"></p>
+        <button onclick="hideAlertModal()" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl py-2.5 transition shadow-sm">OK, Mengerti</button>
+      </div>
+    </div>
+
+    <footer class="relative z-10 w-full py-4 text-center text-xs text-gray-500 font-medium border-t border-blue-100/60 bg-white/50 backdrop-blur-sm mt-8">
+      © 2026 TIM ASESMEN SMP NEGERI 36 SAMARINDA
+    </footer>
+  </div>
+
+<script>
+/* =====================================================
+ *  STATE
+ * ===================================================== */
+let appData = { academicYear: '', accessStart: '07:00', accessEnd: '12:15', classes: [], subjects: [], schedule: [], simulationLinks: {}, links: {} };
+let currentView = 'home';       /* 'home' | nama kelas | 'admin' */
+let isAdmin = false;
+let adminToken = null;
+let adminActiveTab = 'rekap';
+let selectedLinkClass = '';
+let serverOffset = 0;            /* selisih jam server dengan jam perangkat (ms) */
+let lastPublicJson = '';
+let dataFresh = false;          /* true setelah data terbaru dari server diterima */
+const PUB_CACHE_KEY = 'portal_pub_v2';
+const WITA_OFFSET = 8;
+
+/* =====================================================
+ *  UTIL
+ * ===================================================== */
+function hasGas() {
+  return typeof google !== 'undefined' && google.script && google.script.run;
+}
+function gs(fn, ...args) {
+  /* Di dalam Apps Script: pakai google.script.run. Di GitHub Pages: pakai fetch ke Web App. */
+  if (hasGas()) {
+    return new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+    });
+  }
+  return callApi(fn, args);
+}
+async function callApi(fn, args) {
+  const cfg = window.PORTAL_CONFIG || {};
+  if (!cfg.API_URL || cfg.API_URL.indexOf('ISI_') > -1) {
+    throw new Error('API_URL belum diisi. Buka file config.js lalu isi dengan URL Web App Apps Script (berakhiran /exec).');
+  }
+  const base = cfg.API_URL;
+  const sep = base.indexOf('?') > -1 ? '&' : '?';
+  /* Beberapa metode dicoba berurutan; satu metode gagal tidak langsung menjadi error */
+  const strategies = [];
+  if (fn === 'getPublicData') {
+    strategies.push(() => fetchJson(base + sep + 'fn=getPublicData&t=' + Date.now()));
+    strategies.push(() => jsonpLoad(base + sep + 'fn=getPublicData'));
+  }
+  strategies.push(() => fetchJson(base, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ fn: fn, args: args })
+  }));
+  strategies.push(() => formPost(base, fn, args));
+
+  for (const run of strategies) {
+    let json;
+    try { json = await run(); } catch (e) { continue; }
+    if (json && typeof json.ok === 'boolean') {
+      if (!json.ok) throw new Error(json.error || 'Terjadi kesalahan di server.');
+      return json.data;
+    }
+  }
+  throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi. Jika tetap gagal, coba buka dengan Chrome atau nonaktifkan pemblokir iklan/mode hemat data pada browser ini.');
+}
+
+async function fetchJson(url, opts) {
+  const res = await fetch(url, Object.assign({ credentials: 'omit', redirect: 'follow', cache: 'no-store' }, opts || {}));
+  return await res.json();
+}
+
+/* Cadangan 1: JSONP (memuat sebagai skrip, tidak terkena batasan fetch/CORS) */
+function jsonpLoad(url) {
+  return new Promise((resolve, reject) => {
+    const cb = '__pcb' + Date.now() + Math.floor(Math.random() * 1000000);
+    const s = document.createElement('script');
+    let done = false;
+    let timer = null;
+    const clean = () => {
+      done = true;
+      clearTimeout(timer);
+      window[cb] = undefined;
+      if (s.parentNode) s.parentNode.removeChild(s);
+    };
+    timer = setTimeout(() => { if (!done) { clean(); reject(new Error('timeout')); } }, 15000);
+    window[cb] = (data) => { if (!done) { clean(); resolve(data); } };
+    s.onerror = () => { if (!done) { clean(); reject(new Error('jsonp')); } };
+    s.src = url + '&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+
+/* Cadangan 2: kirim form ke iframe tersembunyi, balasan diterima lewat postMessage */
+function formPost(url, fn, args) {
+  return new Promise((resolve, reject) => {
+    const id = 'f' + Date.now() + Math.floor(Math.random() * 1000000);
+    const iframe = document.createElement('iframe');
+    iframe.name = id;
+    iframe.style.display = 'none';
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = url;
+    form.target = id;
+    form.style.display = 'none';
+    const add = (k, v) => {
+      const i = document.createElement('input');
+      i.type = 'hidden'; i.name = k; i.value = v;
+      form.appendChild(i);
+    };
+    add('payload', JSON.stringify({ fn: fn, args: args, id: id }));
+    add('origin', window.location.origin);
+    let done = false;
+    let timer = null;
+    const finish = (cb, val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      window.removeEventListener('message', onMsg);
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      if (form.parentNode) form.parentNode.removeChild(form);
+      cb(val);
+    };
+    const onMsg = (ev) => {
+      const d = ev.data;
+      if (d && d.__portal === id) finish(resolve, d.result);
+    };
+    timer = setTimeout(() => finish(reject, new Error('timeout')), 40000);
+    window.addEventListener('message', onMsg);
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
+    form.submit();
+  });
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+const HTTP_RE = new RegExp('^https?:\\/' + '\\/', 'i');
+function isHttp(u) { return HTTP_RE.test(String(u || '')); }
+function safeUrl(u) { return isHttp(u) ? u : ''; }
+function fmtDate(s) { return s ? s.split('-').reverse().join('/') : '-'; }
+function icons() { try { if (window.lucide) lucide.createIcons(); } catch (e) { console.warn('lucide:', e); } }
+
+function showLoading(on, text) {
+  const el = document.getElementById('loading-overlay');
+  document.getElementById('loading-text').textContent = text || 'Memproses...';
+  el.classList.toggle('hidden', !on);
+  el.classList.toggle('flex', on);
+}
+
+/* ---------- Modals ---------- */
+let onConfirmCallback = null;
+function showConfirmModal(title, message, callback, btnText = 'Ya, Hapus') {
+  document.getElementById('confirm-modal-title').textContent = title;
+  document.getElementById('confirm-modal-msg').textContent = message;
+  document.getElementById('confirm-modal-yes').textContent = btnText;
+  onConfirmCallback = callback;
+  const m = document.getElementById('custom-confirm-modal');
+  m.classList.remove('hidden'); m.classList.add('flex'); icons();
+}
+function hideConfirmModal() {
+  const m = document.getElementById('custom-confirm-modal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+  onConfirmCallback = null;
+}
+document.getElementById('confirm-modal-yes').addEventListener('click', () => {
+  const cb = onConfirmCallback;
+  hideConfirmModal();
+  if (typeof cb === 'function') cb();
+});
+
+function showAlertModal(title, message, isSuccess = true) {
+  document.getElementById('alert-modal-title').textContent = title || (isSuccess ? 'Berhasil' : 'Perhatian');
+  document.getElementById('alert-modal-msg').textContent = message;
+  const icon = document.getElementById('alert-modal-icon');
+  if (isSuccess) {
+    icon.className = 'w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3 text-emerald-600';
+    icon.innerHTML = '<i data-lucide="check-circle" style="width:24px;height:24px;"></i>';
+  } else {
+    icon.className = 'w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-3 text-amber-600';
+    icon.innerHTML = '<i data-lucide="alert-circle" style="width:24px;height:24px;"></i>';
+  }
+  const m = document.getElementById('custom-alert-modal');
+  m.classList.remove('hidden'); m.classList.add('flex'); icons();
+  const card = m.firstElementChild;
+  if (card) { card.classList.remove('shake'); if (!isSuccess) { void card.offsetWidth; card.classList.add('shake'); } }
+}
+function hideAlertModal() {
+  const m = document.getElementById('custom-alert-modal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+/* =====================================================
+ *  WAKTU (memakai jam server agar tidak bisa dimanipulasi)
+ * ===================================================== */
+function getWITA() {
+  const now = new Date(Date.now() + serverOffset);
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  return new Date(utc + WITA_OFFSET * 3600000);
+}
+function formatWITA(d) {
+  const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const p = n => String(n).padStart(2, '0');
+  return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} - ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} WITA`;
+}
+/* =====================================================
+ *  JAM PELAJARAN & RENTANG WAKTU AKSES PER MAPEL
+ *  Mapel yang punya rentang waktu sendiri memakai rentang itu;
+ *  mapel tanpa rentang memakai jam akses umum (General & Akses).
+ * ===================================================== */
+let lastBoundary = -1;
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function toMin(t) { const p = String(t || '').split(':').map(Number); return (p[0] || 0) * 60 + (p[1] || 0); }
+function fmtMin(m) { return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
+function nowMins() { const w = getWITA(); return w.getHours() * 60 + w.getMinutes(); }
+function nowSecsOfDay() { const w = getWITA(); return w.getHours() * 3600 + w.getMinutes() * 60 + w.getSeconds(); }
+function globalOpenNow() {
+  const c = nowMins();
+  return c >= toMin(appData.accessStart || '07:00') && c <= toMin(appData.accessEnd || '12:15');
+}
+function slotOf(sched, subj) { return (sched && sched.slots && sched.slots[subj]) || null; }
+
+/* Status satu mapel pada jadwal tertentu: before | open | closed */
+function subjectState(sched, subj) {
+  const sl = slotOf(sched, subj);
+  const own = !!(sl && sl.start && sl.end);
+  const sM = own ? toMin(sl.start) : toMin(appData.accessStart || '07:00');
+  const eM = own ? toMin(sl.end) : toMin(appData.accessEnd || '12:15');
+  const cur = nowMins();
+  return { state: cur < sM ? 'before' : (cur <= eM ? 'open' : 'closed'), own: own, start: sM, end: eM, period: (sl && sl.period) || 0 };
+}
+/* Urutan tampil: jam ke- (yang diisi lebih dulu), lalu jam mulai, lalu urutan input */
+function orderedSubjects(sched) {
+  const list = (sched.subjects || []).map(function (s, i) { return { name: s, i: i, st: subjectState(sched, s) }; });
+  list.sort(function (a, b) {
+    const pa = a.st.period || 999, pb = b.st.period || 999;
+    if (pa !== pb) return pa - pb;
+    return (a.st.start - b.st.start) || (a.i - b.i);
+  });
+  return list;
+}
+/* Teks ringkas: "Jam ke-1 · 07:30 - 09:00" (kosong bila mapel tidak punya slot) */
+function slotLabel(sched, subj) {
+  const sl = slotOf(sched, subj);
+  if (!sl) return '';
+  const parts = [];
+  if (sl.period) parts.push('Jam ke-' + sl.period);
+  if (sl.start && sl.end) parts.push(sl.start + ' - ' + sl.end);
+  return parts.join(' · ');
+}
+
+/* Badge status di header */
+function updateAccessBadge() {
+  const badge = document.getElementById('access-status-badge');
+  if (!badge) return;
+  const today = getTodaySchedule();
+  if (isExamPeriod() && today && (today.subjects || []).length) {
+    const sts = today.subjects.map(function (s) { return subjectState(today, s); });
+    const open = sts.filter(function (x) { return x.state === 'open'; }).length;
+    if (open) {
+      badge.className = 'font-semibold text-emerald-600 flex items-center gap-1';
+      badge.innerHTML = '<span class="pulse-dot w-2 h-2 rounded-full bg-emerald-500"></span> Akses Dibuka (' + open + ' dari ' + sts.length + ' mapel)';
+      return;
+    }
+    const next = sts.filter(function (x) { return x.state === 'before'; }).map(function (x) { return x.start; });
+    if (next.length) {
+      badge.className = 'font-semibold text-amber-600 flex items-center gap-1';
+      badge.innerHTML = '<span class="pulse-dot w-2 h-2 rounded-full bg-amber-500"></span> Akses dibuka pukul ' + fmtMin(Math.min.apply(null, next)) + ' WITA';
+      return;
+    }
+    badge.className = 'font-semibold text-red-500 flex items-center gap-1';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Akses Ditutup (jadwal hari ini selesai)';
+    return;
+  }
+  const win = esc(appData.accessStart) + ' - ' + esc(appData.accessEnd) + ' WITA';
+  if (globalOpenNow()) {
+    badge.className = 'font-semibold text-emerald-600 flex items-center gap-1';
+    badge.innerHTML = '<span class="pulse-dot w-2 h-2 rounded-full bg-emerald-500"></span> Akses Dibuka (' + win + ')';
+  } else {
+    badge.className = 'font-semibold text-red-500 flex items-center gap-1';
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Akses Ditutup (' + win + ')';
+  }
+}
+
+/* Hitung mundur "Dibuka dalam mm:ss" */
+function tickCountdowns() {
+  const els = document.querySelectorAll('[data-cd]');
+  if (!els.length) return;
+  const now = nowSecsOfDay();
+  els.forEach(function (el) {
+    const s = Number(el.getAttribute('data-cd')) * 60 - now;
+    if (s <= 0) { el.textContent = 'sebentar lagi'; return; }
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    el.textContent = h > 0 ? (h + ' j ' + pad2(m) + ' m') : (pad2(m) + ':' + pad2(sec));
+  });
+}
+
+/* Saat melewati batas waktu (buka/tutup mapel), tampilan siswa diperbarui dan data diambil ulang */
+function boundaryCount() {
+  const today = getTodaySchedule();
+  const b = [toMin(appData.accessStart || '07:00'), toMin(appData.accessEnd || '12:15') + 1];
+  if (today) {
+    (today.subjects || []).forEach(function (s) {
+      const st = subjectState(today, s);
+      if (st.own) { b.push(st.start); b.push(st.end + 1); }
+    });
+  }
+  const cur = nowMins();
+  let n = 0;
+  b.forEach(function (x) { if (x <= cur) n++; });
+  return n;
+}
+function checkBoundary() {
+  const n = boundaryCount();
+  if (lastBoundary === -1) { lastBoundary = n; return; }
+  if (n === lastBoundary) return;
+  lastBoundary = n;
+  if (isAdmin || !dataFresh) return;
+  if (currentView !== 'home') renderCurrentPublicView();
+  /* jeda acak agar ratusan siswa tidak menembak server di detik yang sama */
+  setTimeout(function () { refreshPublic(true); }, 500 + Math.floor(Math.random() * 2500));
+}
+
+/* Kartu satu mapel di halaman siswa */
+function subjectCardHtml(name, st, links) {
+  const theme = st.state === 'open' ? 'bg-blue-50/70 border-blue-200 shadow-sm'
+    : st.state === 'before' ? 'bg-amber-50/50 border-amber-100'
+    : 'bg-gray-50 border-gray-200 opacity-80';
+  let status;
+  if (st.state === 'open') {
+    status = '<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-1 rounded-md whitespace-nowrap"><span class="pulse-dot w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sedang dibuka</span>';
+  } else if (st.state === 'before') {
+    status = '<span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-md whitespace-nowrap">Dibuka dalam <span class="cd" data-cd="' + st.start + '"></span></span>';
+  } else {
+    status = '<span class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 bg-gray-200 px-2 py-1 rounded-md whitespace-nowrap">Waktu akses selesai</span>';
+  }
+  const period = st.period ? '<span class="text-[11px] font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-md">Jam ke-' + st.period + '</span>' : '';
+  const range = '<span class="text-[11px] font-semibold text-gray-600 inline-flex items-center gap-1"><i data-lucide="clock" style="width:12px;height:12px;"></i> ' +
+    fmtMin(st.start) + ' - ' + fmtMin(st.end) + ' WITA' +
+    (st.own ? '' : ' <span class="text-gray-400 font-medium">(jam akses umum)</span>') + '</span>';
+
+  let body;
+  if (!links.length) {
+    body = '<span class="text-xs text-amber-600 font-medium bg-amber-50 px-2 py-1 rounded">Link Belum Diisi</span>';
+  } else {
+    const single = links.length === 1 && !links[0].label;
+    body = '<div class="flex flex-wrap gap-2">';
+    links.forEach(function (l) {
+      const label = single ? 'Kerjakan' : (l.label || 'Link');
+      const url = st.state === 'open' ? safeUrl(l.url) : '';
+      if (url) {
+        body += '<a href="' + esc(url) + '" class="text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 font-bold transition shadow-sm inline-flex items-center gap-1.5">' +
+          esc(label) + ' <i data-lucide="external-link" style="width:13px;height:13px;"></i></a>';
+      } else if (st.state === 'open') {
+        body += '<span class="text-xs bg-gray-100 border border-gray-200 rounded-lg px-4 py-2 font-medium text-gray-500 inline-flex items-center gap-1.5">' +
+          esc(label) + ' <span class="mini-spin"></span> memuat tautan...</span>';
+      } else {
+        body += '<span class="text-xs bg-gray-100 border border-gray-200 rounded-lg px-4 py-2 font-medium text-gray-400 inline-flex items-center gap-1.5">' +
+          esc(label) + ' <i data-lucide="lock" style="width:12px;height:12px;"></i> Terkunci</span>';
+      }
+    });
+    body += '</div>';
+  }
+  return '<div class="rounded-xl border px-4 py-3 ' + theme + '">' +
+    '<div class="flex items-start justify-between gap-3">' +
+      '<div class="min-w-0"><p class="text-xs md:text-sm font-bold text-gray-800">' + esc(name) + '</p>' +
+      '<div class="mt-1.5 flex flex-wrap items-center gap-2">' + period + range + '</div></div>' +
+      '<div class="shrink-0">' + status + '</div>' +
+    '</div>' +
+    '<div class="mt-3">' + body + '</div>' +
+  '</div>';
+}
+
+function checkAccessTime() {
+  updateAccessBadge();
+  return globalOpenNow();
+}
+function updateClock() {
+  document.getElementById('clock-display').textContent = formatWITA(getWITA());
+  updateAccessBadge();
+  tickCountdowns();
+  checkBoundary();
+  document.getElementById('el-academic-year').textContent = `TP ${appData.academicYear || ''}`;
+}
+setInterval(updateClock, 1000);
+
+function getExamStart() {
+  if (appData.schedule && appData.schedule.length) {
+    const dates = appData.schedule.map(s => s.date).sort();
+    return new Date(`${dates[0]}T00:00:00+08:00`);
+  }
+  return new Date('2999-01-01T00:00:00+08:00');
+}
+function isExamPeriod() { return getWITA() >= getExamStart(); }
+function getTodaySchedule() {
+  const w = getWITA();
+  const p = n => String(n).padStart(2, '0');
+  const ds = `${w.getFullYear()}-${p(w.getMonth() + 1)}-${p(w.getDate())}`;
+  return (appData.schedule || []).find(s => s.date === ds);
+}
+
+/* =====================================================
+ *  LOAD DATA PUBLIK
+ * ===================================================== */
+function applyPublicData(d) {
+  appData = d;
+  serverOffset = (d.serverNow || Date.now()) - Date.now();
+}
+
+async function loadPublic(showSpinner) {
+  if (showSpinner) {
+    document.getElementById('main-content').innerHTML = `
+      <div class="flex flex-col items-center justify-center py-20 gap-3">
+        <div class="spinner"></div>
+        <p class="text-xs font-semibold text-blue-700">Memuat data portal...</p>
+      </div>`;
+  }
+  /* Coba sampai 3 kali (jaringan sekolah/HP kadang putus sesaat) */
+  let d = null;
+  let lastErr = null;
+  for (let i = 0; i < 3 && !d; i++) {
+    try {
+      d = await gs('getPublicData');
+    } catch (e) {
+      lastErr = e;
+      if (String((e && e.message) || '').indexOf('API_URL belum') > -1) throw e;
+      await new Promise(r => setTimeout(r, 1200 * (i + 1)));
+    }
+  }
+  if (!d) throw lastErr;
+  lastPublicJson = JSON.stringify({ ...d, serverNow: 0 });
+  applyPublicData(d);
+  dataFresh = true;
+  writePubCache(d);
+}
+
+/* Cache lokal (tanpa URL soal) agar halaman langsung tampil sebelum server menjawab */
+function readPubCache() {
+  try { const s = localStorage.getItem(PUB_CACHE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+function writePubCache(d) {
+  try {
+    const c = Object.assign({}, d, { links: {}, serverNow: 0 });
+    localStorage.setItem(PUB_CACHE_KEY, JSON.stringify(c));
+  } catch (e) {}
+}
+function renderCurrentPublicView() {
+  if (currentView === 'home') renderHome();
+  else if (currentView !== 'admin') renderClass(currentView);
+}
+
+function showLoadError(e) {
+  document.getElementById('main-content').innerHTML = `
+    <div class="max-w-md mx-auto glass rounded-2xl p-6 text-center border border-red-200">
+      <p class="text-sm font-bold text-red-600 mb-1">Gagal memuat data</p>
+      <p class="text-xs text-gray-500 mb-4">${esc(e && e.message ? e.message : e)}</p>
+      <button onclick="init()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Coba Lagi</button>
+    </div>`;
+}
+
+async function goHome() {
+  if (isAdmin) return; /* admin keluar lewat tombol Keluar Admin */
+  renderHome();
+}
+
+/* Refresh otomatis tiap 60 detik (agar link muncul/terkunci sesuai jam akses) */
+async function refreshPublic() {
+  if (isAdmin || document.hidden) return;
+  try {
+    const wasFresh = dataFresh;
+    const d = await gs('getPublicData');
+    if (isAdmin) return;
+    const json = JSON.stringify({ ...d, serverNow: 0 });
+    applyPublicData(d);
+    dataFresh = true;
+    writePubCache(d);
+    if (!wasFresh || json !== lastPublicJson) {
+      lastPublicJson = json;
+      renderCurrentPublicView();
+    }
+  } catch (e) { /* diam, coba lagi di siklus berikutnya */ }
+}
+function retryFresh() { refreshPublic(); }
+setInterval(refreshPublic, 60000);
+
+/* =====================================================
+ *  HALAMAN SISWA
+ * ===================================================== */
+function renderHome() {
+  currentView = 'home';
+  const main = document.getElementById('main-content');
+  let buttons = '';
+  (appData.classes || []).forEach((cls, i) => {
+    buttons += `
+      <button onclick="renderClass(appData.classes[${i}])" class="card-hover glass rounded-2xl p-6 md:p-8 border border-blue-200 text-center group shadow-sm flex flex-col items-center justify-center">
+        <div class="w-16 h-16 bg-blue-100/80 rounded-2xl flex items-center justify-center mb-3 group-hover:bg-blue-600 transition duration-300 group-hover:scale-105">
+          <i data-lucide="book-open" style="width:28px;height:28px;" class="text-blue-600 group-hover:text-white transition"></i>
+        </div>
+        <h3 class="text-lg md:text-xl font-bold text-gray-800 tracking-tight">KELAS ${esc(cls)}</h3>
+        <p class="text-xs text-gray-500 mt-1 font-medium">Klik untuk masuk ruang ujian</p>
+      </button>`;
+  });
+  main.innerHTML = `
+    <div class="text-center mb-8 fade-in">
+      <h2 class="text-2xl md:text-3xl font-extrabold text-gray-800 mb-2">Portal Asesmen Sumatif</h2>
+      <p class="text-gray-500 text-xs md:text-sm max-w-md mx-auto">Pilih tingkat kelas Anda untuk mengakses link lembar jawaban dan soal ujian online.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 ${appData.classes.length > 2 ? 'lg:grid-cols-3' : ''} gap-4 max-w-2xl mx-auto fade-in">
+      ${buttons || '<p class="text-center text-xs text-gray-400 col-span-full">Belum ada kelas yang tersedia.</p>'}
+    </div>`;
+  icons();
+  updateClock();
+}
+
+function renderClass(kelas) {
+  currentView = kelas;
+  const main = document.getElementById('main-content');
+  if (!dataFresh) {
+    main.innerHTML = `
+      <div class="fade-in max-w-3xl mx-auto">
+        <button onclick="renderHome()" class="flex items-center gap-1.5 text-xs md:text-sm text-gray-600 hover:text-blue-600 mb-4 font-semibold">&larr; Kembali ke Halaman Utama</button>
+        <div class="glass rounded-2xl p-8 text-center border border-blue-200">
+          <div class="spinner mx-auto mb-3"></div>
+          <p class="text-sm font-bold text-gray-700">Memuat jadwal terbaru...</p>
+          <p class="text-xs text-gray-500 mt-1 mb-4">Pastikan koneksi internet Anda aktif.</p>
+          <button onclick="retryFresh()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Muat ulang</button>
+        </div>
+      </div>`;
+    return;
+  }
+  const classLinks = (appData.links && appData.links[kelas]) || {};
+  const simLink = safeUrl((appData.simulationLinks && appData.simulationLinks[kelas]) || '');
+
+  let content = `
+    <div class="fade-in max-w-3xl mx-auto">
+      <button onclick="renderHome()" class="flex items-center gap-1.5 text-xs md:text-sm text-gray-600 hover:text-blue-600 mb-4 font-semibold transition">
+        <i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Kembali ke Halaman Utama
+      </button>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl md:text-2xl font-bold text-gray-800">Ruang Ujian Kelas ${esc(kelas)}</h2>
+        <span class="text-xs bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-full">Kelas ${esc(kelas)}</span>
+      </div>`;
+
+  if (!isExamPeriod()) {
+    content += `
+      <div class="glass rounded-2xl p-6 border border-amber-200/80 shadow-sm mb-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="pulse-dot w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <p class="text-sm font-bold text-amber-800">Periode Ujian Belum Dimulai</p>
+        </div>
+        <p class="text-xs text-gray-600 mb-4 leading-relaxed">Pelaksanaan asesmen belum dimulai. Silakan pelajari panduan atau kerjakan soal simulasi untuk menguji sistem.</p>
+        ${simLink ? `
+        <a href="${esc(simLink)}" class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white text-xs md:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm">
+          <i data-lucide="file-text" style="width:16px;height:16px;"></i> Buka Soal Simulasi Kelas ${esc(kelas)}
+        </a>` : '<p class="text-xs text-amber-700 italic">Belum ada link simulasi untuk kelas ini.</p>'}
+      </div>`;
+  } else {
+    const today = getTodaySchedule();
+    if (!today) {
+      content += `
+        <div class="glass rounded-2xl p-6 border border-gray-200 text-center">
+          <i data-lucide="calendar-x" style="width:32px;height:32px;" class="mx-auto text-gray-400 mb-2"></i>
+          <p class="text-sm font-semibold text-gray-700">Tidak ada jadwal asesmen untuk hari ini.</p>
+          <p class="text-xs text-gray-400 mt-1">Silakan periksa kembali kalender jadwal ujian.</p>
+        </div>`;
+    } else {
+      const ord = orderedSubjects(today);
+      const nOpen = ord.filter(function (x) { return x.st.state === 'open'; }).length;
+      const nBefore = ord.filter(function (x) { return x.st.state === 'before'; }).length;
+      let chipCls, chipTxt, dotCls;
+      if (nOpen) { chipCls = 'text-emerald-600 bg-emerald-50'; dotCls = 'bg-emerald-500'; chipTxt = nOpen + ' mapel dibuka'; }
+      else if (nBefore) { chipCls = 'text-amber-600 bg-amber-50'; dotCls = 'bg-amber-500'; chipTxt = 'Menunggu jam akses'; }
+      else { chipCls = 'text-red-500 bg-red-50'; dotCls = 'bg-red-500'; chipTxt = 'Akses Waktu Habis'; }
+      content += `
+        <div class="glass rounded-2xl p-5 border border-blue-200 shadow-sm mb-4">
+          <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="pulse-dot w-2.5 h-2.5 rounded-full ${dotCls}"></span>
+              <p class="text-sm font-bold text-gray-800">${esc(today.day)}, ${fmtDate(today.date)}</p>
+            </div>
+            <span class="text-xs font-semibold ${chipCls} px-2.5 py-1 rounded-md whitespace-nowrap">${chipTxt}</span>
+          </div>
+          <div class="space-y-3">`;
+      ord.forEach(function (x) {
+        content += subjectCardHtml(x.name, x.st, classLinks[x.name] || []);
+      });
+      content += `</div></div>`;
+    }
+  }
+
+  /* Soal simulasi hanya tampil sebelum periode ujian dimulai */
+  if (simLink && !isExamPeriod()) {
+    content += `
+      <div class="mt-6 pt-4 border-t border-gray-200/60">
+        <p class="text-xs text-gray-500 mb-2 font-medium">Uji Coba System / Ujian Latihan:</p>
+        <a href="${esc(simLink)}" class="inline-flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-800 font-semibold bg-white border border-blue-200 px-3 py-2 rounded-lg">
+          <i data-lucide="file-text" style="width:14px;height:14px;"></i> Link Soal Simulasi Kelas ${esc(kelas)}
+        </a>
+      </div>`;
+  }
+  content += `</div>`;
+  main.innerHTML = content;
+  icons();
+}
+
+/* =====================================================
+ *  EFEK TAMPILAN: toast, riak tombol, indikator simpan
+ * ===================================================== */
+let pendingOps = 0;            /* jumlah perubahan yang masih dikirim ke server */
+let opChain = Promise.resolve();
+let draftLinks = {};           /* draf link yang belum disimpan: draftLinks[kelas][mapel] = [{url,label}] */
+let flashKey = '';
+let lastBtn = null;
+let lastBtnAt = 0;
+let remoteData = null;
+let polling = false;
+let saveStatusTimer = null;
+
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+function dismissToast(el) {
+  if (!el || el._gone) return;
+  el._gone = true;
+  el.classList.add('toast-out');
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+}
+function showToast(msg, type) {
+  type = type || 'success';
+  const box = document.getElementById('toast-box');
+  if (!box) return;
+  while (box.children.length >= 4) box.removeChild(box.firstChild);
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  let ico = '<span class="toast-ico">i</span>';
+  if (type === 'success') {
+    ico = '<span class="toast-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path class="check-draw" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+  } else if (type === 'error') {
+    ico = '<span class="toast-ico">!</span>';
+  }
+  el.innerHTML = ico + '<span class="toast-msg"></span><span class="toast-bar"></span>';
+  el.querySelector('.toast-msg').textContent = msg;
+  el.addEventListener('click', function () { dismissToast(el); });
+  box.appendChild(el);
+  setTimeout(function () { dismissToast(el); }, type === 'error' ? 4200 : 2800);
+}
+
+/* Riak (ripple) pada tombol admin + mengingat tombol yang terakhir ditekan */
+const FX_SELECTOR = '.admin-ui button, #custom-confirm-modal button, #custom-alert-modal button, #admin-modal button, #admin-btn';
+document.addEventListener('pointerdown', function (ev) {
+  const t = ev.target;
+  const btn = t && t.closest ? t.closest(FX_SELECTOR) : null;
+  if (!btn || btn.disabled) return;
+  if (btn.closest('.admin-ui')) { lastBtn = btn; lastBtnAt = Date.now(); }
+  const r = btn.getBoundingClientRect();
+  const size = Math.max(r.width, r.height) * 2;
+  const rip = document.createElement('span');
+  rip.className = 'ripple';
+  rip.style.width = size + 'px';
+  rip.style.height = size + 'px';
+  rip.style.left = (ev.clientX - r.left - size / 2) + 'px';
+  rip.style.top = (ev.clientY - r.top - size / 2) + 'px';
+  btn.appendChild(rip);
+  setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 650);
+}, { passive: true });
+
+function getActionBtn() {
+  if (lastBtn && lastBtn.isConnected && Date.now() - lastBtnAt < 2500) return lastBtn;
+  return null;
+}
+function shake(el) {
+  if (!el) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+  setTimeout(function () { el.classList.remove('shake'); }, 520);
+  try { el.focus(); } catch (e) {}
+}
+function flash(key) {
+  flashKey = key;
+  setTimeout(function () { if (flashKey === key) flashKey = ''; }, 1600);
+}
+function flashCls(key) { return flashKey === key ? 'flash-new' : ''; }
+function animateOut(key) {
+  const el = Array.from(document.querySelectorAll('[data-k]')).find(function (e) { return e.dataset.k === key; });
+  if (!el) return Promise.resolve();
+  el.classList.add('item-out');
+  return sleep(190);
+}
+
+function setSaveStatus(state) {
+  const el = document.getElementById('save-status');
+  const bar = document.getElementById('topbar');
+  clearTimeout(saveStatusTimer);
+  if (bar) bar.classList.toggle('on', state === 'saving');
+  if (!el) return;
+  if (state === 'idle') { el.className = 'save-chip hidden'; el.textContent = ''; return; }
+  if (state === 'saving') { el.className = 'save-chip chip-saving'; el.innerHTML = '<span class="mini-spin"></span> Menyimpan...'; return; }
+  if (state === 'saved') { el.className = 'save-chip chip-saved pop'; el.textContent = '✓ Tersimpan'; }
+  else { el.className = 'save-chip chip-error pop'; el.textContent = '! Gagal menyimpan'; }
+  saveStatusTimer = setTimeout(function () { setSaveStatus('idle'); }, 2400);
+}
+
+/* Isian form yang sedang diketik tidak hilang saat data disinkronkan */
+(function () {
+  const root = document.getElementById('main-content');
+  root.addEventListener('input', function (e) { if (e.target && e.target.id) e.target.dataset.dirty = '1'; });
+  root.addEventListener('change', function (e) {
+    const t = e.target;
+    if (t && (t.id || (t.type === 'checkbox' && t.name))) t.dataset.dirty = '1';
+  });
+})();
+function captureForm() {
+  const st = { v: {}, c: {}, focus: '', sel: null };
+  const root = document.getElementById('main-content');
+  root.querySelectorAll('input[id][data-dirty="1"]').forEach(function (el) {
+    if (el.type !== 'checkbox') st.v[el.id] = el.value;
+  });
+  root.querySelectorAll('input[type="checkbox"][name][data-dirty="1"]').forEach(function (el) {
+    st.c[el.name + '|' + el.value] = el.checked;
+  });
+  const a = document.activeElement;
+  if (a && a.id && root.contains(a)) {
+    st.focus = a.id;
+    try { st.sel = [a.selectionStart, a.selectionEnd]; } catch (e) {}
+  }
+  return st;
+}
+function restoreForm(st) {
+  const root = document.getElementById('main-content');
+  root.querySelectorAll('input[type="checkbox"][name]').forEach(function (el) {
+    const k = el.name + '|' + el.value;
+    if (Object.prototype.hasOwnProperty.call(st.c, k)) { el.checked = st.c[k]; el.dataset.dirty = '1'; }
+  });
+  syncSlotRows();
+  Object.keys(st.v).forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el && root.contains(el)) { el.value = st.v[id]; el.dataset.dirty = '1'; }
+  });
+  if (document.getElementById('sched-date-input') && st.v['sched-date-input']) autoSetDayName();
+  if (st.focus) {
+    const f = document.getElementById(st.focus);
+    if (f) {
+      try { f.focus(); if (st.sel && f.setSelectionRange) f.setSelectionRange(st.sel[0], st.sel[1]); } catch (e) {}
+    }
+  }
+}
+
+/* =====================================================
+ *  LOGIN / LOGOUT ADMIN
+ * ===================================================== */
+function handleAdminNav() {
+  if (isAdmin) logoutAdmin();
+  else showAdminPrompt();
+}
+function showAdminPrompt() {
+  const m = document.getElementById('admin-modal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+  document.getElementById('admin-pass').value = '';
+  const err = document.getElementById('admin-error');
+  err.classList.add('hidden');
+  err.textContent = 'Password salah! Silakan coba lagi.';
+  setTimeout(function () { document.getElementById('admin-pass').focus(); }, 100);
+}
+function hideAdminModal() {
+  const m = document.getElementById('admin-modal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+function resetAdminState() {
+  draftLinks = {};
+  pendingOps = 0;
+  opChain = Promise.resolve();
+  remoteData = null;
+  flashKey = '';
+  hideRemoteBanner();
+  setSaveStatus('idle');
+}
+function endAdminSession() {
+  isAdmin = false;
+  adminToken = null;
+  document.getElementById('admin-btn-text').textContent = 'Admin';
+  resetAdminState();
+}
+async function checkAdmin() {
+  const pass = document.getElementById('admin-pass').value;
+  const err = document.getElementById('admin-error');
+  const btn = document.getElementById('admin-login-btn');
+  const card = document.querySelector('#admin-modal > div');
+  err.classList.add('hidden');
+  btn.disabled = true; btn.textContent = 'Memeriksa...'; btn.classList.add('btn-busy');
+  try {
+    const res = await gs('adminLogin', pass);
+    if (!res.ok) {
+      err.textContent = res.message || 'Password salah! Silakan coba lagi.';
+      err.classList.remove('hidden');
+      shake(card);
+      return;
+    }
+    adminToken = res.token;
+    const data = await gs('adminGetData', adminToken);
+    appData = data;
+    resetAdminState();
+    isAdmin = true;
+    hideAdminModal();
+    adminActiveTab = 'rekap';
+    selectedLinkClass = (appData.classes || [])[0] || '';
+    renderAdminDashboard({ animate: true });
+    showToast('Berhasil masuk sebagai Admin', 'success');
+  } catch (e) {
+    err.textContent = 'Terjadi kesalahan: ' + (e && e.message ? e.message : e);
+    err.classList.remove('hidden');
+    shake(card);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Masuk'; btn.classList.remove('btn-busy');
+  }
+}
+document.getElementById('admin-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') checkAdmin(); });
+
+async function logoutAdmin() {
+  const tk = adminToken;
+  endAdminSession();
+  gs('adminLogout', tk).catch(function () {});
+  try { await loadPublic(true); renderHome(); } catch (e) { showLoadError(e); }
+}
+
+/* Penanganan error server untuk aksi admin */
+async function handleAdminError(e) {
+  const msg = (e && e.message) ? e.message : String(e);
+  if (msg.indexOf('SESSION_EXPIRED') > -1) {
+    if (!isAdmin) return;
+    endAdminSession();
+    showAlertModal('Sesi Berakhir', 'Sesi admin telah berakhir. Silakan masuk kembali.', false);
+    try { await loadPublic(true); renderHome(); } catch (x) { showLoadError(x); }
+    return;
+  }
+  showAlertModal('Gagal Menyimpan', msg.replace(/^Error:\s*/, ''), false);
+  /* sinkronkan ulang dengan data di server (hanya bila tidak ada perubahan lain yang antre) */
+  if (pendingOps === 0 && isAdmin) {
+    try { adoptServer(await gs('adminGetData', adminToken), { force: true }); } catch (x) {}
+  }
+}
+
+/* =====================================================
+ *  MESIN SIMPAN: antrean, update optimistis, sinkron antar perangkat
+ *  Setiap aksi dikirim sebagai operasi kecil dan diterapkan server pada
+ *  data TERBARU, sehingga perubahan dari beberapa admin tidak saling menimpa.
+ * ===================================================== */
+function sigOf(d) { return JSON.stringify(Object.assign({}, d, { rev: 0, serverNow: 0 })); }
+
+function pruneDrafts() {
+  Object.keys(draftLinks).forEach(function (cls) {
+    if ((appData.classes || []).indexOf(cls) === -1) { delete draftLinks[cls]; return; }
+    Object.keys(draftLinks[cls]).forEach(function (subj) {
+      if ((appData.subjects || []).indexOf(subj) === -1) delete draftLinks[cls][subj];
+    });
+  });
+}
+
+function adoptServer(data, opts) {
+  opts = opts || {};
+  const changed = sigOf(data) !== sigOf(appData);
+  appData = data;
+  if (selectedLinkClass && (appData.classes || []).indexOf(selectedLinkClass) === -1) selectedLinkClass = (appData.classes || [])[0] || '';
+  pruneDrafts();
+  hideRemoteBanner();
+  remoteData = null;
+  if (isAdmin && (changed || opts.force)) renderAdminDashboard({ keepForm: true, animate: false });
+  return changed;
+}
+
+function sendOp(op, opts) {
+  opts = opts || {};
+  if (opts.apply) {
+    opts.apply();
+    if (!opts.noRender) renderAdminDashboard({ keepForm: true, animate: false });
+  }
+  const btn = getActionBtn();
+  if (btn) btn.classList.add('btn-busy');
+  pendingOps++;
+  setSaveStatus('saving');
+  const job = opChain.then(async function () {
+    if (!isAdmin) { pendingOps = Math.max(0, pendingOps - 1); return false; }
+    let data = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        data = await gs('adminApply', adminToken, op);
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e;
+        const msg = (e && e.message) ? e.message : String(e);
+        if (/sibuk/i.test(msg) && attempt < 2) { await sleep(1500 * (attempt + 1)); continue; }
+        break;
+      }
+    }
+    pendingOps = Math.max(0, pendingOps - 1);
+    if (lastErr || !data) {
+      if (btn && btn.isConnected) { btn.classList.remove('btn-busy'); shake(btn); }
+      setSaveStatus('error');
+      await handleAdminError(lastErr || new Error('Respons kosong dari server.'));
+      return false;
+    }
+    try {
+      if (opts.after) opts.after(data);
+      if (pendingOps === 0) adoptServer(data);
+    } catch (x) { console.warn('adopt:', x); }
+    if (btn && btn.isConnected) {
+      btn.classList.remove('btn-busy');
+      btn.classList.add('btn-ok');
+      setTimeout(function () { btn.classList.remove('btn-ok'); }, 900);
+    }
+    if (opts.success) showToast(opts.success, 'success');
+    setSaveStatus(pendingOps > 0 ? 'saving' : 'saved');
+    return true;
+  });
+  opChain = job.catch(function () {});
+  return job;
+}
+
+/* ---------- Sinkron otomatis dari perangkat lain ---------- */
+function isEditing() {
+  const a = document.activeElement;
+  const root = document.getElementById('main-content');
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && root && root.contains(a));
+}
+function showRemoteBanner() { const b = document.getElementById('remote-banner'); if (b) b.classList.remove('hidden'); }
+function hideRemoteBanner() { const b = document.getElementById('remote-banner'); if (b) b.classList.add('hidden'); }
+function applyRemoteNow() {
+  if (remoteData) { adoptServer(remoteData, { force: true }); }
+  hideRemoteBanner();
+}
+async function pollAdmin() {
+  if (!isAdmin || document.hidden || pendingOps > 0 || polling) return;
+  polling = true;
+  try {
+    const r = await gs('adminPoll', adminToken, appData.rev);
+    if (!isAdmin || pendingOps > 0) return;
+    if (r && r.changed) {
+      if (isEditing()) {
+        remoteData = r.data;
+        showRemoteBanner();
+      } else {
+        adoptServer(r.data, { force: true });
+        showToast('Data diperbarui dari perangkat lain', 'info');
+      }
+    }
+  } catch (e) {
+    if (String((e && e.message) || '').indexOf('SESSION_EXPIRED') > -1) await handleAdminError(e);
+  } finally {
+    polling = false;
+  }
+}
+setInterval(pollAdmin, 12000);
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  if (isAdmin) pollAdmin(); else refreshPublic();
+});
+
+/* =====================================================
+ *  DASHBOARD ADMIN
+ * ===================================================== */
+function renderAdminDashboard(opts) {
+  opts = opts || {};
+  const animate = opts.animate !== false;
+  const form = opts.keepForm ? captureForm() : null;
+  const sy = window.scrollY;
+  currentView = 'admin';
+  document.getElementById('admin-btn-text').textContent = 'Keluar Admin';
+  const tabs = [
+    ['rekap', '📊 Rekap Jadwal'], ['settings', '⚙️ General & Akses'], ['classes', '🏫 Kelola Kelas'],
+    ['subjects', '📚 Kelola Mapel'], ['schedule', '📅 Jadwal Ujian'], ['links', '🔗 Link Soal Ujian']
+  ];
+  const nav = `<div class="tabs-scroll flex gap-2 mb-6 border-b border-gray-200 pb-3 overflow-x-auto md:flex-wrap">` + tabs.map(([k, label]) => `
+    <button onclick="switchAdminTab('${k}')" class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs md:text-sm font-bold ${adminActiveTab === k ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'}">${label}</button>`).join('') + `</div>`;
+
+  let body = '';
+  if (adminActiveTab === 'rekap') body = renderRekapTab();
+  else if (adminActiveTab === 'settings') body = renderSettingsTab();
+  else if (adminActiveTab === 'classes') body = renderClassesTab();
+  else if (adminActiveTab === 'subjects') body = renderSubjectsTab();
+  else if (adminActiveTab === 'schedule') body = renderScheduleTab();
+  else if (adminActiveTab === 'links') body = renderLinksTab();
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="admin-ui ${animate ? 'anim-on fade-in' : ''} max-w-4xl mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+          <h2 class="text-xl md:text-2xl font-extrabold text-gray-800">Dashboard Administrator</h2>
+          <p class="text-xs text-gray-500">Data tersimpan di Google Spreadsheet · kelola jadwal, mapel, link soal, dan batas waktu akses</p>
+        </div>
+        <button onclick="resetDataDefault()" class="self-start sm:self-auto text-xs bg-red-50 text-red-600 hover:bg-red-100 font-bold px-3 py-2 rounded-xl border border-red-200">
+          Kosongkan Data
+        </button>
+      </div>
+      ${nav}
+      <div>${body}</div>
+    </div>`;
+  icons();
+  updateClock();
+  if (form) { restoreForm(form); window.scrollTo(0, sy); }
+}
+function switchAdminTab(t) { adminActiveTab = t; renderAdminDashboard({ animate: true }); }
+
+/* ---------- Tab Rekap ---------- */
+function renderRekapTab() {
+  const order = { 'VII': 7, 'VIII': 8, 'IX': 9, 'X': 10, 'XI': 11, 'XII': 12 };
+  const classes = [...(appData.classes || [])].sort((a, b) => ((order[a] || 99) - (order[b] || 99)) || a.localeCompare(b));
+  const schedule = [...(appData.schedule || [])].sort((a, b) => a.date.localeCompare(b.date));
+  if (!classes.length) return `<div class="bg-white rounded-2xl p-6 shadow-sm text-center text-gray-500 text-sm">Belum ada kelas yang terdaftar.</div>`;
+  if (!schedule.length) return `<div class="bg-white rounded-2xl p-6 shadow-sm text-center text-gray-500 text-sm">Belum ada jadwal ujian yang diinput.</div>`;
+
+  let html = `
+    <div class="stg space-y-6">
+      <div class="bg-blue-600 text-white rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-lg font-extrabold">Rekap Jadwal Ujian Pelajaran</h3>
+          <p class="text-xs text-blue-100 mt-0.5">Disusun berdasarkan tingkat kelas dan tanggal/hari terkecil</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="bg-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-xl">${classes.length} Kelas</span>
+          <span class="bg-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-xl">${schedule.length} Hari Ujian</span>
+        </div>
+      </div>`;
+
+  classes.forEach(cls => {
+    const classLinks = (appData.links && appData.links[cls]) || {};
+    const sim = safeUrl((appData.simulationLinks && appData.simulationLinks[cls]) || '');
+    html += `
+      <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-200/80 space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+            <h4 class="text-base md:text-lg font-bold text-gray-800">KELAS ${esc(cls)}</h4>
+          </div>
+          ${sim ? `<a href="${esc(sim)}" class="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 rounded-lg font-semibold hover:bg-amber-100 transition flex items-center gap-1"><i data-lucide="file-text" style="width:12px;height:12px;"></i> Simulasi</a>` : '<span class="text-xs text-gray-400 italic">Simulasi belum diset</span>'}
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-extrabold text-gray-600 uppercase tracking-wider">
+                <th class="py-2.5 px-3 text-center w-10">No</th>
+                <th class="py-2.5 px-3">Hari & Tanggal</th>
+                <th class="py-2.5 px-3">Mata Pelajaran & Link Google Form</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 text-xs">`;
+    schedule.forEach((s, i) => {
+      const subj = orderedSubjects(s).map(o => o.name).map(m => {
+        const links = classLinks[m] || [];
+        let badge;
+        if (!links.length) badge = `<span class="inline-flex items-center text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded font-semibold border border-red-100">Belum ada link</span>`;
+        else badge = `<div class="flex flex-wrap gap-1.5 items-center">` + links.map(l => {
+          const u = safeUrl(l.url);
+          if (!u) return `<span class="text-[10px] bg-gray-100 text-gray-400 px-2 py-0.5 rounded font-semibold">Tanpa URL</span>`;
+          return `<a href="${esc(u)}" class="inline-flex items-center gap-1 text-[11px] bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 px-2.5 py-1 rounded-lg font-bold border border-emerald-200 hover:border-emerald-600 transition">${esc(l.label || 'Buka Soal')} <i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i></a>`;
+        }).join('') + `</div>`;
+        const lbl = slotLabel(s, m);
+        return `<div class="py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-50 last:border-b-0"><span class="font-semibold text-gray-800 text-xs md:text-sm">${esc(m)}${lbl ? `<span class="block text-[11px] font-semibold text-blue-600">${esc(lbl)}</span>` : ''}</span>${badge}</div>`;
+      }).join('') || '<span class="text-gray-400 italic">Tidak ada mapel</span>';
+      html += `
+        <tr class="hover:bg-blue-50/30 transition">
+          <td class="py-3 px-3 font-bold text-gray-400 text-center w-10">${i + 1}</td>
+          <td class="py-3 px-3 whitespace-nowrap"><div class="text-xs text-blue-700 font-extrabold">${esc(s.day)}</div><div class="text-[11px] text-gray-500">${fmtDate(s.date)}</div></td>
+          <td class="py-3 px-3"><div class="space-y-1">${subj}</div></td>
+        </tr>`;
+    });
+    html += `</tbody></table></div></div>`;
+  });
+  return html + `</div>`;
+}
+
+/* ---------- Tab Pengaturan ---------- */
+function renderSettingsTab() {
+  return `
+    <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-200/80 space-y-6">
+      <div>
+        <h3 class="text-sm font-bold text-gray-800 mb-1">Pengaturan Tahun Pelajaran & Akses</h3>
+        <p class="text-xs text-gray-500 mb-4">Atur informasi tahun ajaran dan jam operasional web setiap harinya.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Tahun Pelajaran</label>
+            <input type="text" id="cfg-year" value="${esc(appData.academicYear)}" placeholder="2025/2026" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Jam Buka Akses (WITA)</label>
+            <input type="time" id="cfg-start" value="${esc(appData.accessStart)}" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Batas Waktu Akses (WITA)</label>
+            <input type="time" id="cfg-end" value="${esc(appData.accessEnd)}" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold">
+          </div>
+        </div>
+      </div>
+      <hr class="border-gray-100">
+      <div>
+        <h3 class="text-sm font-bold text-gray-800 mb-1">Keamanan Admin</h3>
+        <p class="text-xs text-gray-500 mb-3">Isi hanya jika ingin mengganti kata sandi (minimal 6 karakter). Kosongkan jika tidak diubah.</p>
+        <div class="max-w-xs">
+          <label class="block text-xs font-bold text-gray-700 mb-1">Password Admin Baru</label>
+          <input type="password" id="cfg-pass" autocomplete="new-password" placeholder="Biarkan kosong bila tidak diganti" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold">
+        </div>
+      </div>
+      <div class="pt-2">
+        <button onclick="saveSettingsTab()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm w-full sm:w-auto">Simpan Pengaturan</button>
+      </div>
+    </div>`;
+}
+function saveSettingsTab() {
+  const passEl = document.getElementById('cfg-pass');
+  const pass = passEl.value;
+  if (pass && pass.length < 6) {
+    showAlertModal('Perhatian', 'Password baru minimal 6 karakter.', false);
+    shake(passEl);
+    return;
+  }
+  const year = document.getElementById('cfg-year').value.trim() || '2025/2026';
+  const st = document.getElementById('cfg-start').value || '07:00';
+  const en = document.getElementById('cfg-end').value || '12:15';
+  const op = { type: 'settings', academicYear: year, accessStart: st, accessEnd: en };
+  if (pass) op.newPass = pass;
+  passEl.value = '';
+  ['cfg-year', 'cfg-start', 'cfg-end', 'cfg-pass'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) delete el.dataset.dirty;
+  });
+  sendOp(op, {
+    noRender: true,
+    apply: function () { appData.academicYear = year; appData.accessStart = st; appData.accessEnd = en; },
+    success: pass ? 'Pengaturan dan password baru tersimpan' : 'Pengaturan tersimpan'
+  });
+}
+
+/* ---------- Tab Kelas ---------- */
+function renderClassesTab() {
+  const list = (appData.classes || []).map((c, i) => `
+    <div data-k="class:${esc(c)}" class="${flashCls('class:' + c)} flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-4 py-3">
+      <span class="text-sm font-bold text-gray-800">Kelas ${esc(c)}</span>
+      <button onclick="removeClass(${i})" class="text-xs text-red-500 hover:text-red-700 font-semibold bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg">Hapus</button>
+    </div>`).join('');
+  return `
+    <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-200/80 space-y-6">
+      <div>
+        <h3 class="text-sm font-bold text-gray-800 mb-1">Kelola Tingkat Kelas</h3>
+        <p class="text-xs text-gray-500 mb-4">Tambah atau hapus tingkat kelas yang akan ditampilkan di portal.</p>
+        <div class="flex gap-2 max-w-md mb-6">
+          <input type="text" id="new-class-input" placeholder="Contoh: IX" onkeydown="if(event.key==='Enter'){addClass();}" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold uppercase">
+          <button onclick="addClass()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-bold px-4 py-2 rounded-xl shrink-0">+ Tambah Kelas</button>
+        </div>
+        <div class="stg grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">${list || '<p class="text-xs text-gray-400">Belum ada kelas.</p>'}</div>
+      </div>
+    </div>`;
+}
+function addClass() {
+  const inp = document.getElementById('new-class-input');
+  const val = (inp.value || '').trim().toUpperCase().slice(0, 20);
+  if (!val) { shake(inp); return; }
+  if (appData.classes.includes(val)) { showAlertModal('Perhatian', `Kelas ${val} sudah terdaftar!`, false); shake(inp); return; }
+  inp.value = '';
+  delete inp.dataset.dirty;
+  if (!selectedLinkClass) selectedLinkClass = val;
+  flash('class:' + val);
+  sendOp({ type: 'addClass', name: val }, {
+    apply: function () { appData.classes.push(val); },
+    success: `Kelas ${val} ditambahkan`
+  });
+}
+function removeClass(i) {
+  const cls = appData.classes[i];
+  if (cls === undefined) return;
+  showConfirmModal('Hapus Kelas', `Apakah Anda yakin ingin menghapus Kelas ${cls}? Seluruh link soal dan simulasi yang terhubung dengan kelas ini juga akan dibersihkan.`, async function () {
+    await animateOut('class:' + cls);
+    delete draftLinks[cls];
+    sendOp({ type: 'removeClass', name: cls }, {
+      apply: function () {
+        appData.classes = appData.classes.filter(function (c) { return c !== cls; });
+        delete appData.simulationLinks[cls];
+        delete appData.links[cls];
+        if (selectedLinkClass === cls) selectedLinkClass = appData.classes[0] || '';
+      },
+      success: `Kelas ${cls} dihapus`
+    });
+  });
+}
+
+/* ---------- Tab Mapel ---------- */
+function renderSubjectsTab() {
+  const list = (appData.subjects || []).map((s, i) => `
+    <div data-k="subj:${esc(s)}" class="${flashCls('subj:' + s)} flex items-center justify-between bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5">
+      <span class="text-xs md:text-sm font-semibold text-gray-800">${esc(s)}</span>
+      <button onclick="removeSubject(${i})" class="text-xs text-red-500 hover:text-red-700 font-semibold bg-red-50 px-2 py-1 rounded-lg">Hapus</button>
+    </div>`).join('');
+  return `
+    <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-200/80 space-y-6">
+      <div>
+        <h3 class="text-sm font-bold text-gray-800 mb-1">Kelola Mata Pelajaran</h3>
+        <p class="text-xs text-gray-500 mb-4">Daftar mata pelajaran yang diuji di sekolah.</p>
+        <div class="flex gap-2 max-w-md mb-6">
+          <input type="text" id="new-subj-input" placeholder="Nama Mata Pelajaran" onkeydown="if(event.key==='Enter'){addSubject();}" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-3 py-2 text-xs md:text-sm font-semibold">
+          <button onclick="addSubject()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-bold px-4 py-2 rounded-xl shrink-0">+ Tambah Mapel</button>
+        </div>
+        <div class="stg grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">${list || '<p class="text-xs text-gray-400">Belum ada mata pelajaran.</p>'}</div>
+      </div>
+    </div>`;
+}
+function addSubject() {
+  const inp = document.getElementById('new-subj-input');
+  const val = (inp.value || '').trim().replace(/\|/g, '/').slice(0, 100);
+  if (!val) { shake(inp); return; }
+  if (appData.subjects.includes(val)) { showAlertModal('Perhatian', `Mata pelajaran "${val}" sudah ada!`, false); shake(inp); return; }
+  inp.value = '';
+  delete inp.dataset.dirty;
+  flash('subj:' + val);
+  sendOp({ type: 'addSubject', name: val }, {
+    apply: function () { appData.subjects.push(val); },
+    success: `Mata pelajaran "${val}" ditambahkan`
+  });
+}
+function removeSubject(i) {
+  const subj = appData.subjects[i];
+  if (subj === undefined) return;
+  showConfirmModal('Hapus Mata Pelajaran', `Apakah Anda yakin ingin menghapus mata pelajaran "${subj}"? Mapel ini juga akan dibersihkan dari jadwal ujian dan daftar link soal.`, async function () {
+    await animateOut('subj:' + subj);
+    Object.keys(draftLinks).forEach(function (c) { delete draftLinks[c][subj]; });
+    sendOp({ type: 'removeSubject', name: subj }, {
+      apply: function () {
+        appData.subjects = appData.subjects.filter(function (s) { return s !== subj; });
+        (appData.schedule || []).forEach(function (s) { s.subjects = (s.subjects || []).filter(function (x) { return x !== subj; }); });
+        Object.keys(appData.links || {}).forEach(function (c) { if (appData.links[c]) delete appData.links[c][subj]; });
+      },
+      success: `Mata pelajaran "${subj}" dihapus`
+    });
+  });
+}
+
+/* ---------- Tab Jadwal ---------- */
+let editingDate = '';   /* tanggal jadwal yang sedang diedit jam pelajarannya */
+
+function sid(name) { return encodeURIComponent(name); }
+
+/* Satu baris isian: Jam ke-, mulai, selesai untuk satu mapel */
+function slotRowHtml(prefix, name, sl) {
+  const k = esc(sid(name));
+  sl = sl || {};
+  const inCls = 'mt-0.5 w-full min-w-0 border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-semibold bg-white';
+  return `
+    <div data-slot="${esc(name)}" class="grid grid-cols-3 gap-2 items-end bg-white border border-blue-100 rounded-xl p-2.5">
+      <div class="col-span-3 text-xs font-bold text-gray-800 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>${esc(name)}</div>
+      <label class="text-[10px] font-bold text-gray-500 min-w-0">Jam ke-
+        <input type="number" min="1" max="20" inputmode="numeric" data-f="p" id="${prefix}-p-${k}" value="${sl.period ? esc(sl.period) : ''}" placeholder="1" oninput="onPeriodInput(this)" class="${inCls}">
+      </label>
+      <label class="text-[10px] font-bold text-gray-500 min-w-0">Mulai (WITA)
+        <input type="time" data-f="s" id="${prefix}-s-${k}" value="${esc(sl.start || '')}" class="${inCls}">
+      </label>
+      <label class="text-[10px] font-bold text-gray-500 min-w-0">Selesai (WITA)
+        <input type="time" data-f="e" id="${prefix}-e-${k}" value="${esc(sl.end || '')}" class="${inCls}">
+      </label>
+    </div>`;
+}
+
+/* Barisan isian jam untuk mapel yang dicentang pada form tambah jadwal */
+function syncSlotRows() {
+  const box = document.getElementById('slot-rows');
+  if (!box) return;
+  const keep = {};
+  box.querySelectorAll('input[id]').forEach(function (el) { keep[el.id] = { v: el.value, d: el.dataset.dirty }; });
+  const names = Array.from(document.querySelectorAll('input[name="sched-subj-check"]:checked')).map(function (el) { return el.value; });
+  box.innerHTML = names.map(function (n) { return slotRowHtml('ns', n, null); }).join('');
+  box.querySelectorAll('input[id]').forEach(function (el) {
+    const k = keep[el.id];
+    if (k) { el.value = k.v; if (k.d) el.dataset.dirty = k.d; }
+  });
+  const wrap = document.getElementById('slot-wrap');
+  if (wrap) wrap.classList.toggle('hidden', !names.length);
+}
+
+/* Usulan waktu otomatis: bila "Jam ke-N" sudah pernah diberi waktu, waktu itu dipakai lagi */
+function suggestTimes(p, exceptRow) {
+  let found = null;
+  document.querySelectorAll('[data-slot]').forEach(function (row) {
+    if (found || row === exceptRow) return;
+    const pp = parseInt(row.querySelector('[data-f="p"]').value, 10);
+    const s = row.querySelector('[data-f="s"]').value, e = row.querySelector('[data-f="e"]').value;
+    if (pp === p && s && e) found = { start: s, end: e };
+  });
+  if (found) return found;
+  (appData.schedule || []).forEach(function (sc) {
+    Object.keys(sc.slots || {}).forEach(function (n) {
+      const sl = sc.slots[n];
+      if (!found && sl.period === p && sl.start && sl.end) found = { start: sl.start, end: sl.end };
+    });
+  });
+  return found;
+}
+function onPeriodInput(el) {
+  const row = el.closest('[data-slot]');
+  if (!row) return;
+  const p = parseInt(el.value, 10);
+  if (!(p >= 1 && p <= 20)) return;
+  const sEl = row.querySelector('[data-f="s"]'), eEl = row.querySelector('[data-f="e"]');
+  if (sEl.value || eEl.value) return;
+  const sug = suggestTimes(p, row);
+  if (!sug) return;
+  sEl.value = sug.start; eEl.value = sug.end;
+  sEl.dataset.dirty = '1'; eEl.dataset.dirty = '1';
+  [sEl, eEl].forEach(function (x) {
+    x.classList.add('btn-ok');
+    setTimeout(function () { x.classList.remove('btn-ok'); }, 900);
+  });
+}
+
+/* Baca & validasi semua baris isian dalam satu wadah */
+function readSlots(scope) {
+  const slots = {};
+  const rows = Array.from(scope.querySelectorAll('[data-slot]'));
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const name = row.getAttribute('data-slot');
+    const pEl = row.querySelector('[data-f="p"]');
+    const sEl = row.querySelector('[data-f="s"]');
+    const eEl = row.querySelector('[data-f="e"]');
+    const praw = pEl.value.trim();
+    let period = 0;
+    if (praw !== '') {
+      period = parseInt(praw, 10);
+      if (!(period >= 1 && period <= 20)) return { error: `Mapel "${name}": jam ke- harus antara 1 dan 20.`, el: pEl };
+    }
+    const s = sEl.value, e = eEl.value;
+    if ((s && !e) || (!s && e)) return { error: `Mapel "${name}": isi jam mulai DAN jam selesai, atau kosongkan keduanya.`, el: s ? eEl : sEl };
+    if (s && e && s >= e) return { error: `Mapel "${name}": jam selesai harus setelah jam mulai.`, el: eEl };
+    if (period || s) slots[name] = { period: period, start: s, end: e };
+  }
+  return { slots: slots };
+}
+
+function renderScheduleTab() {
+  const rows = (appData.schedule || []).map(s => {
+    const editing = editingDate === s.date;
+    const chips = orderedSubjects(s).map(function (x) {
+      const lbl = slotLabel(s, x.name);
+      return `<span class="bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2 py-1 rounded-md">${esc(x.name)}${lbl ? ` <span class="text-blue-500 font-bold">· ${esc(lbl)}</span>` : ` <span class="text-gray-400 font-medium">· jam akses umum</span>`}</span>`;
+    }).join(' ') || '<span class="text-xs text-gray-400 italic">Belum ada mapel dipilih</span>';
+    const editor = editing ? `
+      <div id="slot-editor" class="mt-4 space-y-2 border-t border-gray-200 pt-3">
+        <p class="text-[11px] text-gray-500 leading-relaxed">Atur jam pelajaran dan rentang waktu akses tiap mapel. Kosongkan jam mulai &amp; selesai untuk memakai jam akses umum (${esc(appData.accessStart)} - ${esc(appData.accessEnd)} WITA).</p>
+        ${(s.subjects || []).map(function (n) { return slotRowHtml('es', n, (s.slots || {})[n]); }).join('')}
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveSlots('${esc(s.date)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">Simpan Jam</button>
+          <button onclick="cancelEditSlots()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold px-4 py-2 rounded-xl">Batal</button>
+        </div>
+      </div>` : '';
+    return `
+    <div data-k="sched:${esc(s.date)}" class="${flashCls('sched:' + s.date)} bg-gray-50 border ${editing ? 'border-blue-300' : 'border-gray-200'} rounded-2xl p-4">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-sm font-bold text-gray-800">${esc(s.day)}, ${fmtDate(s.date)}</span>
+          <div class="flex flex-wrap gap-1.5 mt-2">${chips}</div>
+        </div>
+        <div class="flex gap-2 self-end sm:self-auto shrink-0">
+          <button onclick="${editing ? 'cancelEditSlots()' : `editSlots('${esc(s.date)}')`}" class="text-xs ${editing ? 'text-gray-600 bg-gray-100 border-gray-200' : 'text-blue-600 bg-blue-50 border-blue-100'} font-semibold border px-3 py-1.5 rounded-xl">${editing ? 'Tutup' : 'Atur Jam'}</button>
+          <button onclick="removeSchedule('${esc(s.date)}')" class="text-xs text-red-500 hover:text-red-700 font-semibold bg-red-50 border border-red-100 px-3 py-1.5 rounded-xl">Hapus Hari</button>
+        </div>
+      </div>
+      ${editor}
+    </div>`;
+  }).join('');
+
+  const checks = (appData.subjects || []).map((s) => `
+    <label class="flex items-center gap-2 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-200 p-2 rounded-xl cursor-pointer hover:bg-blue-50/50">
+      <input type="checkbox" name="sched-subj-check" value="${esc(s)}" onchange="syncSlotRows()" class="rounded text-blue-600"><span>${esc(s)}</span>
+    </label>`).join('');
+
+  return `
+    <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-200/80 space-y-6">
+      <div>
+        <h3 class="text-sm font-bold text-gray-800 mb-1">Tambah Hari & Jadwal Ujian</h3>
+        <p class="text-xs text-gray-500 mb-4">Tentukan tanggal, centang mata pelajaran, lalu atur jam pelajaran dan rentang waktu akses tiap mapel.</p>
+        <div class="bg-blue-50/40 border border-blue-100 rounded-2xl p-4 mb-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Tanggal Ujian</label>
+              <input type="date" id="sched-date-input" onchange="autoSetDayName()" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Nama Hari</label>
+              <input type="text" id="sched-day-input" readonly placeholder="Otomatis terisi dari tanggal..." class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold bg-gray-100 text-gray-600 cursor-not-allowed">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-2">Pilih Mata Pelajaran Untuk Hari Ini:</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">${checks || '<p class="text-xs text-gray-400">Silakan input mata pelajaran terlebih dahulu.</p>'}</div>
+          </div>
+          <div id="slot-wrap" class="hidden">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Jam Pelajaran &amp; Rentang Waktu Akses</label>
+            <p class="text-[11px] text-gray-500 mb-2 leading-relaxed">Soal hanya bisa dibuka siswa pada rentang waktu ini. Mengisi "Jam ke-" yang sama dengan jadwal sebelumnya akan mengisi waktunya otomatis. Kosongkan jam mulai &amp; selesai untuk memakai jam akses umum (${esc(appData.accessStart)} - ${esc(appData.accessEnd)} WITA).</p>
+            <div id="slot-rows" class="space-y-2"></div>
+          </div>
+          <button onclick="addSchedule()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm w-full sm:w-auto">+ Tambah Jadwal Hari Ujian</button>
+        </div>
+        <h4 class="text-xs font-bold text-gray-700 mb-3">Daftar Jadwal Berdasarkan Hari & Tanggal:</h4>
+        <div class="stg space-y-3">${rows || '<p class="text-xs text-gray-400 italic">Belum ada jadwal yang diset.</p>'}</div>
+      </div>
+    </div>`;
+}
+function autoSetDayName() {
+  const v = document.getElementById('sched-date-input').value;
+  const el = document.getElementById('sched-day-input');
+  if (!v) { el.value = ''; return; }
+  const d = new Date(v + 'T00:00:00');
+  el.value = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getDay()];
+}
+function addSchedule() {
+  const dateEl = document.getElementById('sched-date-input');
+  const dayEl = document.getElementById('sched-day-input');
+  const date = dateEl.value;
+  const day = dayEl.value.trim();
+  const picked = Array.from(document.querySelectorAll('input[name="sched-subj-check"]:checked')).map(function (el) { return el.value; });
+  if (!date || !day) { showAlertModal('Perhatian', 'Silakan pilih tanggal ujian terlebih dahulu!', false); shake(dateEl); return; }
+  if (!picked.length) { showAlertModal('Perhatian', 'Silakan pilih minimal 1 mata pelajaran!', false); return; }
+  if (appData.schedule.some(function (s) { return s.date === date; })) {
+    showAlertModal('Perhatian', 'Tanggal tersebut sudah ada di jadwal. Hapus dulu jika ingin mengubahnya.', false);
+    shake(dateEl);
+    return;
+  }
+  const res = readSlots(document.getElementById('slot-rows'));
+  if (res.error) { showAlertModal('Perhatian', res.error, false); shake(res.el); return; }
+  const slots = res.slots;
+  dateEl.value = ''; delete dateEl.dataset.dirty;
+  dayEl.value = '';
+  document.querySelectorAll('input[name="sched-subj-check"]').forEach(function (el) { el.checked = false; delete el.dataset.dirty; });
+  syncSlotRows();
+  flash('sched:' + date);
+  sendOp({ type: 'addSchedule', date: date, subjects: picked, slots: slots }, {
+    apply: function () {
+      appData.schedule.push({ id: 'tmp' + Date.now(), date: date, day: day, subjects: picked, slots: slots });
+      appData.schedule.sort(function (a, b) { return a.date.localeCompare(b.date); });
+    },
+    success: `Jadwal ${day}, ${fmtDate(date)} ditambahkan`
+  });
+}
+function clearEditorDirty() {
+  document.querySelectorAll('input[id^="es-"]').forEach(function (el) { delete el.dataset.dirty; });
+}
+function editSlots(date) {
+  clearEditorDirty();
+  editingDate = date;
+  renderAdminDashboard({ keepForm: true, animate: false });
+  const ed = document.getElementById('slot-editor');
+  if (ed && ed.scrollIntoView) ed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function cancelEditSlots() {
+  clearEditorDirty();
+  editingDate = '';
+  renderAdminDashboard({ keepForm: true, animate: false });
+}
+function saveSlots(date) {
+  const ed = document.getElementById('slot-editor');
+  if (!ed) return;
+  const res = readSlots(ed);
+  if (res.error) { showAlertModal('Perhatian', res.error, false); shake(res.el); return; }
+  const slots = res.slots;
+  const item = appData.schedule.find(function (s) { return s.date === date; });
+  const info = item ? `${item.day}, ${fmtDate(item.date)}` : date;
+  clearEditorDirty();
+  editingDate = '';
+  flash('sched:' + date);
+  sendOp({ type: 'setSlots', date: date, slots: slots }, {
+    apply: function () { const it = appData.schedule.find(function (s) { return s.date === date; }); if (it) it.slots = slots; },
+    success: `Jam pelajaran ${info} tersimpan`
+  });
+}
+function removeSchedule(date) {
+  const item = appData.schedule.find(function (s) { return s.date === date; });
+  const info = item ? `${item.day}, ${fmtDate(item.date)}` : 'hari ini';
+  showConfirmModal('Hapus Jadwal Ujian', `Apakah Anda yakin ingin menghapus jadwal ujian untuk ${info}?`, async function () {
+    await animateOut('sched:' + date);
+    if (editingDate === date) editingDate = '';
+    sendOp({ type: 'removeSchedule', date: date }, {
+      apply: function () { appData.schedule = appData.schedule.filter(function (s) { return s.date !== date; }); },
+      success: `Jadwal ${info} dihapus`
+    });
+  });
+}
+
+/* ---------- Tab Link ---------- */
+function normItems(items) {
+  return (items || []).map(function (it) {
+    return { url: String((it && it.url) || '').trim(), label: String((it && it.label) || '').trim() };
+  }).filter(function (it) { return it.url || it.label; });
+}
+function serverItems(cls, subj) {
+  return (appData.links && appData.links[cls] && appData.links[cls][subj]) || [];
+}
+function currentItems(cls, subj) {
+  if (draftLinks[cls] && draftLinks[cls][subj]) return draftLinks[cls][subj];
+  return serverItems(cls, subj);
+}
+function draftFor(cls, subj) {
+  if (!draftLinks[cls]) draftLinks[cls] = {};
+  if (!draftLinks[cls][subj]) {
+    draftLinks[cls][subj] = serverItems(cls, subj).map(function (it) { return { url: it.url, label: it.label }; });
+  }
+  return draftLinks[cls][subj];
+}
+function hasDraft(cls, subj) {
+  if (!draftLinks[cls] || !draftLinks[cls][subj]) return false;
+  return JSON.stringify(normItems(draftLinks[cls][subj])) !== JSON.stringify(normItems(serverItems(cls, subj)));
+}
+function hasAnyDraft(cls) {
+  return (appData.subjects || []).some(function (s) { return hasDraft(cls, s); });
+}
+function refreshBadges() {
+  document.querySelectorAll('[data-badge]').forEach(function (el) {
+    const subj = appData.subjects[Number(el.getAttribute('data-badge'))];
+    el.classList.toggle('hidden', !(subj !== undefined && hasDraft(selectedLinkClass, subj)));
+  });
+  const b = document.getElementById('save-links-btn');
+  if (b) b.classList.toggle('attn', hasAnyDraft(selectedLinkClass));
+}
+function setLocalLinks(cls, subj, items) {
+  if (!appData.links) appData.links = {};
+  if (!appData.links[cls]) appData.links[cls] = {};
+  if (items.length) appData.links[cls][subj] = items.map(function (it) { return { url: it.url, label: it.label }; });
+  else delete appData.links[cls][subj];
+}
+function dropDraftIfSame(cls, subj, sent) {
+  if (draftLinks[cls] && draftLinks[cls][subj] && JSON.stringify(normItems(draftLinks[cls][subj])) === JSON.stringify(sent)) {
+    delete draftLinks[cls][subj];
+  }
+  refreshBadges();
+}
+
+function renderLinksTab() {
+  if (!selectedLinkClass && appData.classes.length) selectedLinkClass = appData.classes[0];
+  if (!appData.classes.length) return `<div class="bg-white rounded-2xl p-6 shadow-sm text-center text-gray-500 text-sm">Tambahkan kelas terlebih dahulu.</div>`;
+
+  const tabs = appData.classes.map((c, i) => `
+    <button onclick="selectLinkClass(${i})" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${selectedLinkClass === c ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">Kelas ${esc(c)}</button>`).join(' ');
+
+  const sim = (appData.simulationLinks && appData.simulationLinks[selectedLinkClass]) || '';
+
+  const forms = (appData.subjects || []).map((subj, si) => {
+    const items = currentItems(selectedLinkClass, subj);
+    const rows = items.map((it, idx) => `
+      <div class="flex flex-col sm:flex-row gap-2 sm:items-center mb-2">
+        <input type="text" data-link="${si}-${idx}" placeholder="URL Google Form" value="${esc(it.url)}" oninput="updateLinkItem(${si}, ${idx}, 'url', this.value)" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-2.5 py-1.5 text-xs">
+        <div class="flex gap-2 sm:w-2/5">
+          <input type="text" placeholder="Rombel (opsional, mis. IX A, B)" value="${esc(it.label)}" oninput="updateLinkItem(${si}, ${idx}, 'label', this.value)" class="flex-1 min-w-0 border border-gray-300 rounded-xl px-2.5 py-1.5 text-xs">
+          <button onclick="removeLinkItem(${si}, ${idx})" class="shrink-0 text-red-500 hover:text-red-700 text-xs font-bold px-2.5 py-1 bg-red-50 rounded-lg">✕</button>
+        </div>
+      </div>`).join('');
+    return `
+      <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h4 class="text-xs font-bold text-gray-800 flex items-center gap-2 flex-wrap">${esc(subj)}
+            <span data-badge="${si}" class="${hasDraft(selectedLinkClass, subj) ? '' : 'hidden'} pop text-[10px] bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-bold">Belum disimpan</span>
+          </h4>
+          <button onclick="addLinkItem(${si})" class="shrink-0 text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold px-2.5 py-1 rounded-lg">+ Tambah Link Form</button>
+        </div>
+        ${rows || '<p class="text-xs text-gray-400 italic">Belum ada link diisi.</p>'}
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="bg-white rounded-2xl p-5 md:p-6 shadow-sm border border-gray-200/80 space-y-6">
+      <div>
+        <h3 class="text-sm font-bold text-gray-800 mb-1">Kelola Link Soal Google Form & Simulasi</h3>
+        <p class="text-xs text-gray-500 mb-4">Pilih kelas lalu isi URL Google Form untuk masing-masing mata pelajaran. Klik "Simpan Semua Link Soal" untuk menyimpan ke Spreadsheet.</p>
+        <div class="tabs-scroll flex gap-2 mb-6 overflow-x-auto sm:flex-wrap">${tabs}</div>
+        <div class="space-y-6">
+          <div class="bg-amber-50/50 border border-amber-200 rounded-2xl p-4">
+            <label class="block text-xs font-bold text-amber-900 mb-1">Link Soal Simulasi (Kelas ${esc(selectedLinkClass)})</label>
+            <input type="text" id="sim-link-input" value="${esc(sim)}" placeholder="Tempel link Google Form simulasi" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs">
+            <button onclick="saveSimLink()" class="mt-2 text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg">Simpan Link Simulasi</button>
+          </div>
+          <div class="space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold text-gray-700">Link Soal Utama Per Mapel (Kelas ${esc(selectedLinkClass)}):</h4>
+              <button id="save-links-btn" onclick="saveAllLinks()" class="${hasAnyDraft(selectedLinkClass) ? 'attn' : ''} bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">Simpan Semua Link Soal</button>
+            </div>
+            <div class="stg space-y-3">${forms}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+function selectLinkClass(i) {
+  selectedLinkClass = appData.classes[i];
+  renderAdminDashboard({ animate: true });
+}
+function addLinkItem(si) {
+  const subj = appData.subjects[si];
+  if (subj === undefined) return;
+  const arr = draftFor(selectedLinkClass, subj);
+  arr.push({ url: '', label: '' });
+  const idx = arr.length - 1;
+  renderAdminDashboard({ keepForm: true, animate: false });
+  const el = document.querySelector('[data-link="' + si + '-' + idx + '"]');
+  if (el) { try { el.focus(); } catch (e) {} }
+}
+function updateLinkItem(si, idx, key, val) {
+  const subj = appData.subjects[si];
+  if (subj === undefined) return;
+  const arr = draftFor(selectedLinkClass, subj);
+  if (arr[idx]) arr[idx][key] = val.trim();
+  refreshBadges();
+}
+function removeLinkItem(si, idx) {
+  const subj = appData.subjects[si];
+  const cls = selectedLinkClass;
+  if (subj === undefined) return;
+  const it = currentItems(cls, subj)[idx];
+  if (!it) return;
+  const lbl = it.label ? `(${it.label})` : '';
+  showConfirmModal('Hapus Link Soal', `Apakah Anda yakin ingin menghapus link soal ${subj} ${lbl} pada Kelas ${cls}?`, function () {
+    const d = draftFor(cls, subj);
+    d.splice(idx, 1);
+    const items = normItems(d);
+    const subjects = {};
+    subjects[subj] = items;
+    sendOp({ type: 'setLinks', cls: cls, subjects: subjects }, {
+      apply: function () { setLocalLinks(cls, subj, items); },
+      after: function () { dropDraftIfSame(cls, subj, items); },
+      success: 'Link soal dihapus'
+    });
+  });
+}
+function saveSimLink() {
+  const el = document.getElementById('sim-link-input');
+  const val = el.value.trim();
+  if (val && !isHttp(val)) { showAlertModal('Perhatian', 'Link harus diawali http atau https.', false); shake(el); return; }
+  const cls = selectedLinkClass;
+  delete el.dataset.dirty;
+  sendOp({ type: 'setSim', cls: cls, url: val }, {
+    noRender: true,
+    apply: function () {
+      if (!appData.simulationLinks) appData.simulationLinks = {};
+      if (val) appData.simulationLinks[cls] = val; else delete appData.simulationLinks[cls];
+    },
+    success: `Link simulasi kelas ${cls} tersimpan`
+  });
+}
+function saveAllLinks() {
+  const cls = selectedLinkClass;
+  const drafts = draftLinks[cls] || {};
+  const subjects = {};
+  const names = Object.keys(drafts);
+  for (let i = 0; i < names.length; i++) {
+    const subj = names[i];
+    const items = normItems(drafts[subj]);
+    for (let j = 0; j < items.length; j++) {
+      if (items[j].url && !isHttp(items[j].url)) {
+        showAlertModal('Perhatian', `URL pada mapel "${subj}" harus diawali http atau https.`, false);
+        return;
+      }
+    }
+    if (JSON.stringify(items) !== JSON.stringify(normItems(serverItems(cls, subj)))) subjects[subj] = items;
+  }
+  const changed = Object.keys(subjects);
+  if (!changed.length) { showToast('Tidak ada perubahan link untuk disimpan', 'info'); return; }
+  sendOp({ type: 'setLinks', cls: cls, subjects: subjects }, {
+    noRender: true,
+    apply: function () { changed.forEach(function (s) { setLocalLinks(cls, s, subjects[s]); }); },
+    after: function () { changed.forEach(function (s) { dropDraftIfSame(cls, s, subjects[s]); }); },
+    success: `Link soal kelas ${cls} tersimpan (${changed.length} mapel)`
+  });
+}
+
+/* ---------- Kosongkan data ---------- */
+function resetDataDefault() {
+  showConfirmModal('Konfirmasi Kosongkan Data',
+    'Tindakan ini akan mengosongkan seluruh data kelas, mata pelajaran, jadwal, dan link soal, KECUALI Pengaturan General & Akses. Yakin ingin melanjutkan?',
+    function () {
+      setTimeout(function () {
+        showConfirmModal('Konfirmasi Ulang (Peringatan Terakhir)',
+          'APAKAH ANDA BENAR-BENAR YAKIN? Seluruh data kelas, mapel, jadwal, dan link ujian akan DIKOSONGKAN PERMANEN dari Spreadsheet. Pengaturan General & Akses tidak akan berubah.',
+          function () {
+            draftLinks = {};
+            sendOp({ type: 'clearAll' }, {
+              apply: function () {
+                appData.classes = []; appData.subjects = []; appData.schedule = [];
+                appData.simulationLinks = {}; appData.links = {};
+                selectedLinkClass = '';
+              },
+              success: 'Seluruh data dikosongkan. Pengaturan General & Akses tetap tersimpan.'
+            });
+          }, 'Ya, Kosongkan Semua Data');
+      }, 150);
+    }, 'Lanjutkan');
+}
+
+/* =====================================================
+ *  INIT
+ * ===================================================== */
+async function init() {
+  icons();
+  const cached = readPubCache();
+  if (cached && Array.isArray(cached.classes) && cached.classes.length) {
+    applyPublicData(cached);
+    dataFresh = false;
+    renderHome();
+    try {
+      await loadPublic(false);
+      renderCurrentPublicView();
+    } catch (e) {
+      showToast('Tidak dapat memperbarui data. Menampilkan data tersimpan.', 'info');
+    }
+    return;
+  }
+  try {
+    await loadPublic(true);
+    renderHome();
+  } catch (e) {
+    showLoadError(e);
+  }
+}
+init();
+</script>
+</body>
+</html>
